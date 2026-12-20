@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Home, GraduationCap, Music2, Target, Settings, Languages, Play, Pause, RotateCcw, Mic, MicOff, Volume2, CheckCircle2, Star, Trophy, ChevronRight, ChevronLeft, Sparkles, Heart, Timer, BookOpen, Headphones, X } from 'lucide-react';
+import { Home, GraduationCap, Music2, Target, Settings, Languages, Play, Pause, RotateCcw, Mic, MicOff, Volume2, CheckCircle2, Star, Trophy, ChevronRight, ChevronLeft, Sparkles, Heart, Timer, BookOpen, Headphones, X, Search, ExternalLink, Bookmark, BookmarkCheck, SkipBack, SkipForward } from 'lucide-react';
 import './style.css';
 
 const KEYS = [
@@ -14,6 +14,13 @@ const KEYS = [
   { note:'A', degree:6, octave:5, midi:81 }, { note:'C', degree:1, octave:6, midi:84 },
   { note:'E', degree:3, octave:6, midi:88 }
 ];
+const NOTE_MIDI = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const NOTE_DEGREE = {C:'1',D:'2',E:'3',F:'4',G:'5',A:'6',B:'7'};
+function makeSong(id,title,bpm,sequence){
+ const notes=sequence.trim().split(/\s+/).map(v=>{const m=v.match(/^([A-G])([0-9])$/);return m?((Number(m[2])+1)*12+NOTE_MIDI[m[1]]):60;});
+ const degrees=sequence.trim().split(/\s+/).map(v=>NOTE_DEGREE[v[0]]||'1');
+ return {id,title,level:1,bpm,notes,degrees,playable:true,category:'Классика'};
+}
 const SONGS = [
   {id:'twinkle', title:{ru:'Мерцай, звёздочка',en:'Twinkle, Twinkle Little Star'}, level:1, bpm:76, notes:[60,60,67,67,69,69,67,65,65,64,64,62,62,60], degrees:['1','1','5','5','6','6','5','4','4','3','3','2','2','1']},
   {id:'ode', title:{ru:'Ода к радости',en:'Ode to Joy'}, level:1, bpm:88, notes:[64,64,65,67,67,65,64,62,60,60,62,64,64,62,62], degrees:['3','3','4','5','5','4','3','2','1','1','2','3','3','2','2']},
@@ -25,8 +32,114 @@ const SONGS = [
   {id:'row-row-boat', title:{ru:'Плыви, плыви, лодочка',en:'Row, Row, Row Your Boat'}, level:1, bpm:88, notes:[60,60,60,62,64,64,62,64,65,67,72,72,72,67,67,67,64,64,64,60,60,60,67,65,64,62,60], degrees:['1','1','1','2','3','3','2','3','4','5','1','1','1','5','5','5','3','3','3','1','1','1','5','4','3','2','1']},
   {id:'hot-cross-buns', title:{ru:'Горячие булочки',en:'Hot Cross Buns'}, level:1, bpm:84, notes:[64,62,60,64,62,60,60,60,60,60,60,60,62,62,62,62,64,62,60], degrees:['3','2','1','3','2','1','1','1','1','1','1','1','2','2','2','2','3','2','1']},
   {id:'when-saints', title:{ru:'Когда святые маршируют',en:'When the Saints Go Marching In'}, level:1, bpm:104, notes:[60,64,65,67,60,64,65,67,60,64,65,67,64,60,64,62,60,60,64,67,67,65,64,60], degrees:['1','3','4','5','1','3','4','5','1','3','4','5','3','1','3','2','1','1','3','5','5','4','3','1']},
-  {id:'amazing-grace', title:{ru:'О дивная благодать',en:'Amazing Grace'}, level:1, bpm:76, notes:[67,72,76,72,76,74,72,69,67,67,72,76,72,76,79,76,72,69,67], degrees:['5','1','3','1','3','2','1','6','5','5','1','3','1','3','5','3','1','6','5']}
+  {id:'amazing-grace', title:{ru:'О дивная благодать',en:'Amazing Grace'}, level:1, bpm:76, notes:[67,72,76,72,76,74,72,69,67,67,72,76,72,76,79,76,72,69,67], degrees:['5','1','3','1','3','2','1','6','5','5','1','3','1','3','5','3','1','6','5']},
+  makeSong('korobeiniki',{ru:'Коробейники (Тетрис)',en:'Korobeiniki (Tetris folk tune)'},112,'E4 G4 B4 G4 E4 A4 C5 E5 D5 C5 B4 C5 D5 E5 C5 A4 A4 F5 G5 A5 G5 F5 E5 F5 E5 D5 C5 B4 C5 D5 E5 C5 A4 A4 F5 G5 A5 G5 F5 E5 F5 E5 D5 C5 B4 C5 D5 E5 C5 A4 A4'),
+  makeSong('drunken-sailor',{ru:'Пьяный моряк',en:'Drunken Sailor'},108,'A4 A4 A4 A4 A4 A4 A4 D4 F4 A4 G4 G4 G4 G4 G4 G4 G4 C4 E4 G4 A4 A4 A4 A4 A4 A4 A4 B4 C5 D5 C5 A4 G4 E4 D4 D4 A4 A4 A4 A4 D4 F4 A4 G4 G4 G4 G4 C4 E4 G4 A4 A4 A4 A4 B4 C5 D5 C5 A4 G4 E4 D4 D4'),
+  makeSong('greensleeves',{ru:'Зелёные рукава',en:'Greensleeves'},88,'A4 C5 D5 E5 F5 E5 D5 B4 G4 A4 B4 C5 A4 A4 G4 A4 B4 E4 A4 C5 D5 E5 F5 E5 D5 B4 G4 A4 B4 C5 B4 A4 G4 F4 G4 A4 A4 G5 G5 F5 E5 D5 B4 G4 A4 B4 C5 A4 A4 G4 A4 B4 G4 E4 G5 G5 F5 E5 D5 B4 G4 A4 B4 C5 B4 A4 G4 F4 G4 A4 A4'),
+  makeSong('fur-elise',{ru:'К Элизе',en:'Für Elise'},92,'E5 D5 E5 D5 E5 B4 D5 C5 A4 C4 E4 A4 B4 E4 G4 B4 C5 E4 E5 D5 E5 D5 E5 B4 D5 C5 A4 C4 E4 A4 B4 E4 C5 B4 A4'),
+  makeSong('gymnopedie',{ru:'Гимнопедия № 1',en:'Gymnopédie No. 1'},66,'E5 G5 F5 E5 B4 A4 B4 C5 G4 E4 E5 G5 F5 E5 B4 A4 B4 C5 G4 B4 E5 D4'),
+  makeSong('blue-danube',{ru:'На прекрасном голубом Дунае',en:'The Blue Danube'},144,'C4 E4 G4 G4 G5 G5 E5 E5 C4 C4 E4 G4 G4 G5 G5 F5 F5 D4 D4 F4 A4 A4 A5 A5 F5 F5 D4 D4 F4 A4 A4 A5 A5 E5 E5 C4 C4 E4 G4 C5 C6 C6 G5 G5 C4 C4 E4 G4 C5 C6 C6 A5 A5 D4 D4 F4 A4 A4 F4 G4 E5 C5 E4 E4 D4 A4 G4 C4'),
+  makeSong('brahms-lullaby',{ru:'Колыбельная Брамса',en:'Brahms’ Lullaby'},84,'E4 E4 G4 E4 E4 G4 E4 G4 C5 B4 A4 A4 G4 D4 E4 F4 D4 D4 E4 F4 D4 F4 B4 A4 G4 B4 C5 C4 C4 C5 A4 F4 G4 E4 C4 F4 G4 A4 G4 C4 C4 C5 A4 F4 G4 E4 C4 F4 E4 D4 C4'),
+  makeSong('yankee-doodle',{ru:'Янки Дудл',en:'Yankee Doodle'},108,'C5 C5 D5 E5 C5 E5 D5 G4 C5 C5 D5 E5 C5 B4 C5 C5 D5 E5 F5 E5 D5 C5 B4 G4 A4 B4 C5 C5 A4 B4 A4 G4 A4 B4 C5 G4 A4 G4 F4 E4 G4 A4 B4 A4 G4 A4 B4 C5 A4 G4 C5 B4 D5 C5 C5')
 ];
+
+const EXTRA_LIBRARY = `
+Auld Lang Syne|Народные|Folk & traditional
+Away in a Manger|Рождество|Christmas
+Carol of the Bells (Shchedryk)|Рождество|Christmas
+Deck the Halls|Рождество|Christmas
+Ding Dong Merrily on High|Рождество|Christmas
+The First Noel|Рождество|Christmas
+Go Tell It on the Mountain|Рождество|Christmas
+God Rest Ye Merry, Gentlemen|Рождество|Christmas
+Good Christian Men, Rejoice|Рождество|Christmas
+Good King Wenceslas|Рождество|Christmas
+Hark! The Herald Angels Sing|Рождество|Christmas
+The Holly and the Ivy|Рождество|Christmas
+I Saw Three Ships|Рождество|Christmas
+In the Bleak Midwinter|Рождество|Christmas
+It Came Upon the Midnight Clear|Рождество|Christmas
+Jolly Old Saint Nicholas|Рождество|Christmas
+Joy to the World|Рождество|Christmas
+O Christmas Tree|Рождество|Christmas
+O Come, All Ye Faithful|Рождество|Christmas
+O Come, O Come Emmanuel|Рождество|Christmas
+O Holy Night|Рождество|Christmas
+O Little Town of Bethlehem|Рождество|Christmas
+Silent Night|Рождество|Christmas
+The Twelve Days of Christmas|Рождество|Christmas
+We Three Kings|Рождество|Christmas
+America the Beautiful|Народные|Folk & traditional
+Battle Hymn of the Republic|Народные|Folk & traditional
+Daisy Bell (Bicycle Built for Two)|Народные|Folk & traditional
+Danny Boy (Londonderry Air)|Народные|Folk & traditional
+La Cucaracha|Народные|Folk & traditional
+Loch Lomond|Народные|Folk & traditional
+My Bonnie Lies over the Ocean|Народные|Folk & traditional
+Oh My Darling, Clementine|Народные|Folk & traditional
+Oh! Susanna|Народные|Folk & traditional
+Red River Valley|Народные|Folk & traditional
+Sakura Sakura|Народные|Folk & traditional
+Shenandoah|Народные|Folk & traditional
+The Star-Spangled Banner|Народные|Folk & traditional
+Waltzing Matilda|Народные|Folk & traditional
+Be Thou My Vision|Духовные|Hymns
+Come Thou Fount of Every Blessing|Духовные|Hymns
+Holy, Holy, Holy|Духовные|Hymns
+It Is Well with My Soul|Духовные|Hymns
+Jesus Loves Me|Духовные|Hymns
+Nearer, My God, to Thee|Духовные|Hymns
+Swing Low, Sweet Chariot|Духовные|Hymns
+What a Friend We Have in Jesus|Духовные|Hymns
+Ave Maria (Schubert)|Классика|Classical
+Beethoven’s Symphony No. 5|Классика|Classical
+Bridal Chorus (Wagner)|Классика|Classical
+Clair de Lune (Debussy)|Классика|Classical
+Eine kleine Nachtmusik (Mozart)|Классика|Classical
+Minuet in G|Классика|Classical
+Moonlight Sonata|Классика|Classical
+Morning Mood (Grieg)|Классика|Classical
+In the Hall of the Mountain King|Классика|Classical
+Jesu, Joy of Man’s Desiring|Классика|Classical
+Pachelbel’s Canon|Классика|Classical
+Mozart’s Symphony No. 40|Классика|Classical
+Harry Potter — Hedwig’s Theme|Кино и сериалы|Movies
+The Lord of the Rings — Concerning Hobbits|Кино и сериалы|Movies
+The Lord of the Rings — May It Be|Кино и сериалы|Movies
+The Lord of the Rings — In Dreams|Кино и сериалы|Movies
+Pirates of the Caribbean — Davy Jones|Кино и сериалы|Movies
+Star Wars — The Force Theme|Кино и сериалы|Movies
+Narnia — Battle Theme|Кино и сериалы|Movies
+Shrek — Eating Alone|Кино и сериалы|Movies
+The Prince of Egypt — When You Believe|Кино и сериалы|Movies
+Harry Potter — Harry’s Wondrous World|Кино и сериалы|Movies
+Rocky — Gonna Fly Now|Кино и сериалы|Movies
+Moana — You’re Welcome|Кино и сериалы|Movies
+Pearl Harbor — Tennessee|Кино и сериалы|Movies
+Elvis Presley — Can’t Help Falling in Love|Ретро и поп|Pop & classics
+Céline Dion — My Heart Will Go On|Ретро и поп|Pop & classics
+Leonard Cohen — Hallelujah|Ретро и поп|Pop & classics
+Ben E. King — Stand by Me|Ретро и поп|Pop & classics
+Christina Perri — A Thousand Years|Ретро и поп|Pop & classics
+Scarborough Fair|Ретро и поп|Pop & classics
+Yiruma — Kiss the Rain|Ретро и поп|Pop & classics
+Studio Ghibli — Always With Me|Кино и сериалы|Movies
+Studio Ghibli — One Summer’s Day|Кино и сериалы|Movies
+Studio Ghibli — Carrying You|Кино и сериалы|Movies
+Avatar — Leaves from the Vine|Кино и сериалы|Avatar
+Frank Sinatra — Fly Me to the Moon|Ретро и поп|Sinatra
+Interstellar — Main Theme|В планах|Search
+`;
+const EXTRA_ENTRIES = EXTRA_LIBRARY.trim().split('\n').filter(Boolean).map((line,i)=>{
+ const [title,category,sourceGroup]=line.split('|');
+ const source = sourceGroup==='Movies' ? 'https://www.carvedculture.in/blogs/articles/movie-soundtrack-kalimba-tabs' : sourceGroup==='Avatar' ? 'https://www.kalimbatabs.net/kalimba-tabs-tutorials/leaves-from-the-vine-avatar-the-last-airbender/' : sourceGroup==='Sinatra' ? 'https://www.kalimbatabs.net/kalimba-tabs-tutorials/frank-sinatra-fly-me-to-the-moon/' : sourceGroup==='Pop & classics' ? 'https://www.hluru.net/en-eu/pages/sheet-music-library' : sourceGroup==='Search' ? 'https://www.google.com/search?q=Interstellar+theme+kalimba+tabs' : 'https://newellabs.com/play/kalimba/tabs/';
+ return {id:'library-'+i,title:{ru:title,en:title},category,playable:false,source,status:sourceGroup==='Search'?'wishlist':'external'};
+});
+const LIBRARY = [
+ ...SONGS.map(song=>({...song,category:song.category||'Уже в приложении',playable:true})),
+ ...EXTRA_ENTRIES
+];
+
 const LESSONS = [
   {title:{ru:'Знакомство с калимбой',en:'Meet your kalimba'}, desc:{ru:'Узнай, как устроен инструмент и как извлекать чистый звук.',en:'Learn the instrument and how to make a clear tone.'}, body:{ru:'Держи калимбу двумя руками. Большие пальцы находятся над металлическими язычками. Слегка нажми на край язычка и отпусти его — не бей по нему. Начни с центрального C (До).',en:'Hold the kalimba with both hands. Keep your thumbs above the tines. Gently push and release the end of a tine; do not hit it. Start with the middle C.'}, key:8, task:[60]},
   {title:{ru:'Находим ноты',en:'Find the notes'}, desc:{ru:'Освой центральные ноты и чередование язычков.',en:'Learn the central notes and alternating tines.'}, body:{ru:'Ноты расположены от центра к краям поочерёдно: вправо, влево, вправо, влево. Попробуй сыграть C–D–E–F–G–A–B–C.',en:'Notes alternate outward from the center: right, left, right, left. Try playing C–D–E–F–G–A–B–C.'}, key:8, task:[60,62,64,65,67,69,71,72]},
@@ -43,6 +156,13 @@ function App(){
  const [completed,setCompleted]=useState(JSON.parse(localStorage.getItem('km-done')||'[]'));
  const [selectedSong,setSelectedSong]=useState(SONGS[0]);
  const [songIndex,setSongIndex]=useState(0);
+ const [songPlaying,setSongPlaying]=useState(false);
+ const [songTempo,setSongTempo]=useState(88);
+ const [autoScroll,setAutoScroll]=useState(true);
+ const [songSearch,setSongSearch]=useState('');
+ const [songCategory,setSongCategory]=useState('Все');
+ const [favorites,setFavorites]=useState(()=>JSON.parse(localStorage.getItem('km-favorites')||'[]'));
+ const [favoritesOnly,setFavoritesOnly]=useState(false);
  const [lessonIndex,setLessonIndex]=useState(0);
  const [lessonStep,setLessonStep]=useState(0);
  const [bpm,setBpm]=useState(80);
@@ -51,14 +171,16 @@ function App(){
  const [detected,setDetected]=useState(null);
  const [micError,setMicError]=useState('');
  const [toast,setToast]=useState('');
- const audioRef=useRef(null), timerRef=useRef(null), micRef=useRef(null), rafRef=useRef(null);
+ const audioRef=useRef(null), timerRef=useRef(null), micRef=useRef(null), rafRef=useRef(null), playbackTimerRef=useRef(null), noteRefs=useRef([]), noteStripRef=useRef(null);
  const t=TXT[lang], name=n=>typeof n==='string'?n:n[lang];
  const todayCount=played;
  useEffect(()=>{localStorage.setItem('km-lang',lang)},[lang]);
  useEffect(()=>{localStorage.setItem('km-played',String(played))},[played]);
  useEffect(()=>{localStorage.setItem('km-done',JSON.stringify(completed))},[completed]);
+ useEffect(()=>{localStorage.setItem('km-favorites',JSON.stringify(favorites))},[favorites]);
  useEffect(()=>{if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});},[]);
- useEffect(()=>()=>{clearInterval(timerRef.current); stopMic();},[]);
+ useEffect(()=>()=>{clearInterval(timerRef.current);clearInterval(playbackTimerRef.current);stopMic();},[]);
+ useEffect(()=>{if(autoScroll&&noteRefs.current[songIndex])noteRefs.current[songIndex].scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});},[songIndex,autoScroll]);
  function audio(){ if(!audioRef.current) audioRef.current=new (window.AudioContext||window.webkitAudioContext)(); if(audioRef.current.state==='suspended')audioRef.current.resume(); return audioRef.current; }
  function playMidi(midi){
    try{
@@ -132,6 +254,26 @@ function App(){
    }
  }
  function stopMic(){if(rafRef.current)cancelAnimationFrame(rafRef.current);if(micRef.current){micRef.current.stream.getTracks().forEach(x=>x.stop());micRef.current=null;}setTunerOn(false)}
+ function stopSongPlayback(reset=false){clearInterval(playbackTimerRef.current);playbackTimerRef.current=null;setSongPlaying(false);if(reset)setSongIndex(0)}
+ function startSongPlayback(from=songIndex){
+   if(!selectedSong?.playable)return;
+   clearInterval(playbackTimerRef.current);
+   const notes=selectedSong.notes;
+   if(!notes.length)return;
+   let index=Math.max(0,Math.min(from,notes.length-1));
+   setSongIndex(index);playMidi(notes[index]);setSongPlaying(true);
+   playbackTimerRef.current=setInterval(()=>{
+     index+=1;
+     if(index>=notes.length){clearInterval(playbackTimerRef.current);playbackTimerRef.current=null;setSongPlaying(false);setSongIndex(notes.length-1);return;}
+     setSongIndex(index);playMidi(notes[index]);
+   },60000/songTempo);
+ }
+ function toggleFavorite(id){setFavorites(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])}
+ const categories=['Все',...new Set(LIBRARY.map(x=>x.category))];
+ const visibleLibrary=LIBRARY.filter(song=>{
+   const title=typeof song.title==='string'?song.title:(song.title[lang]||song.title.en);
+   return (songCategory==='Все'||song.category===songCategory)&&(!favoritesOnly||favorites.includes(song.id))&&(!songSearch||title.toLowerCase().includes(songSearch.toLowerCase()));
+ });
  function finishLesson(){setCompleted(v=>v.includes(lessonIndex)?v:[...v,lessonIndex]);setToast(t.done);setTab('learn')}
  const currentLesson=LESSONS[lessonIndex];
  const targetNote=currentLesson?.task[lessonStep]||60;
@@ -152,7 +294,34 @@ function App(){
     {LESSONS.map((l,i)=><button className="lesson-card" key={i} onClick={()=>{setLessonIndex(i);setLessonStep(0);setTab('lesson')}}><div className="lesson-number">{completed.includes(i)?<CheckCircle2/>:String(i+1).padStart(2,'0')}</div><div className="lesson-copy"><b>{name(l.title)}</b><p>{name(l.desc)}</p><span>{completed.includes(i)?t.lessonDone:`${l.task.length} ${t.notes.toLowerCase()}`}</span></div><ChevronRight/></button>)}
    </section>}
    {tab==='lesson'&&<section className="screen"><button className="back-link" onClick={()=>setTab('learn')}><ChevronLeft size={17}/>{t.back}</button><div className="page-title"><span className="eyebrow">LESSON {lessonIndex+1}</span><h1>{name(currentLesson.title)}</h1></div><div className="lesson-body"><div className="lesson-art"><BookOpen size={42}/><span>✦</span></div><p>{name(currentLesson.body)}</p></div><h3>{t.tryIt}</h3><div className="target-note"><span>{t.check}</span><strong>{midiName(targetNote)}</strong><small>{currentLesson.task[lessonStep]===undefined?'':`${lessonStep+1} / ${currentLesson.task.length}`}</small></div><Kalimba keys={KEYS} highlight={targetNote} onPlay={k=>{playKey(k);if(k.midi===targetNote){setToast(t.correct);setLessonStep(s=>s+1)}}}/><p className="muted small center">{lessonStep>=currentLesson.task.length?t.done:t.tap}</p>{lessonStep>=currentLesson.task.length?<button className="primary-btn" onClick={finishLesson}><Trophy size={18}/>{t.done}</button>:<button className="secondary-btn" onClick={()=>setLessonStep(0)}><RotateCcw size={16}/>{t.reset}</button>}</section>}
-   {tab==='songs'&&<section className="screen"><div className="page-title"><span className="eyebrow">PLAY YOUR FIRST SONG</span><h1>{t.songsTitle}</h1><p>{t.songTip}</p></div>{SONGS.map(song=><button className={`song-card ${selectedSong.id===song.id?'selected':''}`} key={song.id} onClick={()=>{setSelectedSong(song);setSongIndex(0)}}><div className="song-cover"><Music2 size={26}/><span>♪</span></div><div className="song-copy"><b>{name(song.title)}</b><p>{song.notes.length} notes · {song.bpm} BPM</p><span className="difficulty">✦ BEGINNER</span></div><ChevronRight/></button>)}<div className="song-player"><div className="player-head"><div><span className="eyebrow">NOW LEARNING</span><h2>{name(selectedSong.title)}</h2></div><button className="round-btn" onClick={()=>{setSongIndex(0);selectedSong.notes.forEach((n,i)=>setTimeout(()=>playMidi(n),i*600))}}><Play fill="currentColor" size={18}/></button></div><div className="song-progress"><span>{songIndex+1} / {selectedSong.notes.length}</span><div className="progress-track"><i style={{width:`${(songIndex+1)/selectedSong.notes.length*100}%`}}/></div></div><div className="song-notes">{selectedSong.notes.map((n,i)=><button key={i} className={i===songIndex?'active':''} onClick={()=>{setSongIndex(i);playMidi(n)}}>{selectedSong.degrees[i]}</button>)}</div><div className="player-controls"><button className="secondary-btn" onClick={()=>setSongIndex(Math.max(0,songIndex-1))}><ChevronLeft/> {t.back}</button><button className="primary-btn compact" onClick={()=>{playMidi(selectedSong.notes[songIndex]);setSongIndex((songIndex+1)%selectedSong.notes.length)}}>{t.next}<ChevronRight/></button></div></div></section>}
+   {tab==='songs'&&<section className="screen">
+    <div className="page-title"><span className="eyebrow">KALIMATE MUSIC LIBRARY</span><h1>{t.songsTitle}</h1><p>{lang==='ru'?'Большая подборка реальных мелодий. Играбельные табы отмечены отдельно.':'A growing collection of real melodies. In-app tabs are marked.'}</p></div>
+    <div className="library-highlight"><div className="library-highlight-icon"><Music2 size={22}/></div><div><b>{LIBRARY.length}+ {lang==='ru'?'композиций в каталоге':'songs in the catalog'}</b><span>{SONGS.length} {lang==='ru'?'можно играть прямо сейчас':'playable in the app'} · {lang==='ru'?'остальные открывают источник табулатуры':'others open their tab source'}</span></div><Sparkles size={18}/></div>
+    <div className="library-search"><Search size={18}/><input value={songSearch} onChange={e=>setSongSearch(e.target.value)} placeholder={lang==='ru'?'Найти песню или исполнителя…':'Search song or artist…'}/><button onClick={()=>setSongSearch('')} aria-label="Clear search"><X size={16}/></button></div>
+    <div className="library-toolbar"><span>{visibleLibrary.length} {lang==='ru'?'найдено':'found'}</span><button className={favoritesOnly?'filter-chip active':'filter-chip'} onClick={()=>setFavoritesOnly(v=>!v)}><Heart size={14} fill={favoritesOnly?'currentColor':'none'}/>{lang==='ru'?'Избранное':'Favorites'}</button></div>
+    <div className="category-scroll">{categories.map(cat=><button key={cat} className={songCategory===cat?'category-chip active':'category-chip'} onClick={()=>setSongCategory(cat)}>{cat}</button>)}</div>
+    <div className="library-list">{visibleLibrary.map(song=>{
+      const title=typeof song.title==='string'?song.title:song.title[lang];
+      const isFav=favorites.includes(song.id);
+      return <div className={`song-card library-song ${selectedSong.id===song.id?'selected':''}`} key={song.id}>
+       <button className="song-main" onClick={()=>{
+         if(song.playable){stopSongPlayback();setSelectedSong(song);setSongTempo(song.bpm||88);setSongIndex(0);}
+         else if(song.source)window.open(song.source,'_blank','noopener,noreferrer');
+       }}>
+        <div className="song-cover"><Music2 size={23}/><span>♪</span></div><div className="song-copy"><b>{title}</b><p>{song.playable?`${song.notes.length} ${lang==='ru'?'нот':'notes'} · ${song.bpm||88} BPM`:song.category}</p><span className={song.playable?'difficulty':'source-label'}>{song.playable?(lang==='ru'?'▶ ИГРАЕТСЯ В ПРИЛОЖЕНИИ':'▶ PLAY IN APP'):song.status==='wishlist'?(lang==='ru'?'✦ ИЩЕМ ПРОВЕРЕННЫЕ ТАБЫ':'✦ TAB SEARCH PENDING'):(lang==='ru'?'↗ ОТКРЫТЬ ТАБЫ':'↗ OPEN TABS')}</span></div>
+       </button>
+       <button className="favorite-btn" onClick={()=>toggleFavorite(song.id)} aria-label={isFav?'Remove from favorites':'Add to favorites'}>{isFav?<BookmarkCheck size={18}/>:<Bookmark size={18}/>}</button>
+      </div>;
+    })}{visibleLibrary.length===0&&<div className="empty-library">{lang==='ru'?'Ничего не найдено. Попробуй другое название.':'No songs found. Try another title.'}</div>}</div>
+    {selectedSong?.playable&&<div className="song-player" id="song-player">
+     <div className="player-head"><div><span className="eyebrow">NOW PLAYING</span><h2>{name(selectedSong.title)}</h2><p className="player-subtitle">{selectedSong.notes.length} {lang==='ru'?'нот в табулатуре':'notes in this tab'}</p></div><div className="player-play-actions"><button className="round-btn" onClick={()=>songPlaying?stopSongPlayback():startSongPlayback(songIndex)}>{songPlaying?<Pause fill="currentColor" size={18}/>:<Play fill="currentColor" size={18}/>}</button></div></div>
+     <div className="song-progress"><span>{Math.min(songIndex+1,selectedSong.notes.length)} / {selectedSong.notes.length}</span><div className="progress-track"><i style={{width:`${(songIndex+1)/selectedSong.notes.length*100}%`}}/></div></div>
+     <div className="song-notes" ref={noteStripRef}>{selectedSong.notes.map((n,i)=><button ref={el=>noteRefs.current[i]=el} key={i} className={i===songIndex?'active':''} onClick={()=>{stopSongPlayback();setSongIndex(i);playMidi(n)}}>{selectedSong.degrees[i]}</button>)}</div>
+     <div className="player-options"><label><span>{lang==='ru'?'Темп':'Tempo'} · {songTempo} BPM</span><input type="range" min="45" max="160" value={songTempo} onChange={e=>{const v=Number(e.target.value);setSongTempo(v);if(songPlaying)startSongPlayback(songIndex)}}/></label><button className={autoScroll?'toggle on':'toggle'} onClick={()=>setAutoScroll(v=>!v)}>{lang==='ru'?'Автопрокрутка':'Auto-scroll'}: {autoScroll?'ON':'OFF'}</button></div>
+     <div className="player-controls"><button className="secondary-btn" onClick={()=>{stopSongPlayback();setSongIndex(0)}}><SkipBack size={17}/>{lang==='ru'?'Сначала':'Restart'}</button><button className="secondary-btn" onClick={()=>{if(songPlaying)stopSongPlayback();else startSongPlayback(songIndex)}}>{songPlaying?<><Pause size={17}/>{lang==='ru'?'Пауза':'Pause'}</>:<><Play size={17}/>{lang==='ru'?'Продолжить':'Resume'}</>}</button><button className="primary-btn compact" onClick={()=>{stopSongPlayback();setSongIndex(i=>Math.min(selectedSong.notes.length-1,i+1));playMidi(selectedSong.notes[Math.min(selectedSong.notes.length-1,songIndex+1)])}}><SkipForward size={17}/></button></div>
+    </div>}
+    <div className="library-note">{lang==='ru'?'Важно: каталог показывает, где найти оригинальные табулатуры. Внешние табы не копируются в приложение без проверки строя и разрешения автора.':'Note: the catalog links to original tabs. External tabs are not copied into the app without checking tuning and permissions.'}</div>
+   </section>}
    {tab==='practice'&&<section className="screen"><div className="page-title"><span className="eyebrow">DAILY SESSION</span><h1>{t.practiceTitle}</h1><p>{t.subtitle}</p></div><div className="practice-card"><div className="practice-icon"><Timer size={30}/></div><span className="eyebrow">METRONOME</span><h2>{bpm} <small>BPM</small></h2><input aria-label="BPM" type="range" min="40" max="180" value={bpm} onChange={e=>setBpm(Number(e.target.value))}/><div className="range-labels"><span>40</span><b>{t.bpm}</b><span>180</span></div><button className={metronome?'stop-btn':'primary-btn'} onClick={startMetronome}>{metronome?<><Pause size={18}/>{t.stop}</>:<><Play size={18}/>{t.startTimer}</>}</button></div><div className="tip-card"><Sparkles/><div><b>{lang==='ru'?'Совет дня':'Tip of the day'}</b><p>{lang==='ru'?'Начни медленно. Лучше сыграть пять нот чисто, чем двадцать — торопясь.':'Start slowly. Five clean notes are better than twenty rushed ones.'}</p></div></div><h2>{t.instrument}</h2><Kalimba keys={KEYS} onPlay={playKey}/></section>}
    {tab==='settings'&&<section className="screen"><div className="page-title"><span className="eyebrow">MAKE IT YOURS</span><h1>{t.settings}</h1></div><div className="settings-card"><div className="setting-row"><div className="setting-icon"><Languages/></div><div><b>{t.language}</b><p>{t.ru} / {t.en}</p></div><select value={lang} onChange={e=>setLang(e.target.value)}><option value="ru">RU</option><option value="en">EN</option></select></div><div className="setting-row"><div className="setting-icon"><Mic/></div><div><b>{t.tuner}</b><p>{t.tunerDesc}</p></div><button className={tunerOn?'toggle on':'toggle'} onClick={tunerOn?stopMic:startMic}>{tunerOn?'ON':'OFF'}</button></div></div><div className="tuner-card"><div className="tuner-title"><div><span className="eyebrow">LIVE TUNER</span><h2>{t.tuner}</h2></div><div className="mic-badge"><Mic size={18}/></div></div><div className="tuner-display"><strong>{detected?detected.name:'—'}</strong><span>{detected?`${Math.round(detected.hz)} Hz`:t.waiting}</span><div className="tune-meter"><div className="meter-center"></div><i style={{left:`${Math.max(3,Math.min(97,50+(detected?.cents||0)*.8))}%`}}/></div><div className="meter-labels"><span>♭</span><span>IN TUNE</span><span>♯</span></div><p>{detected?(Math.abs(detected.cents)<=8?t.inTune:detected.cents<0?t.tooLow:t.tooHigh):t.listening}</p>{detected&&<small>{detected.cents>0?'+':''}{detected.cents} cents · {midiName(detected.midi)}</small>}</div><button className={tunerOn?'stop-btn':'primary-btn'} onClick={tunerOn?stopMic:startMic}>{tunerOn?<><MicOff/>{t.micStop}</>:<><Mic/>{t.micStart}</>}</button>{micError&&<p className="error">{micError}</p>}</div><div className="about-card"><div className="brand-icon">♫</div><div><b>{t.about} · v1.0.0</b><p>{t.offline}</p><small>{t.save}</small></div></div></section>}
   </main>
