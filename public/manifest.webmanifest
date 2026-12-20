@@ -1,0 +1,19 @@
+{
+  "name": "KaliMate — тренажёр калимбы",
+  "short_name": "KaliMate",
+  "description": "Игровое обучение игре на калимбе",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17162b",
+  "theme_color": "#17162b",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
