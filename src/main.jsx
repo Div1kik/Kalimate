@@ -170,6 +170,10 @@ function App(){
  const [tunerOn,setTunerOn]=useState(false);
  const [detected,setDetected]=useState(null);
  const [micError,setMicError]=useState('');
+ const [lessonMic,setLessonMic]=useState(false);
+ const [lessonFeedback,setLessonFeedback]=useState('');
+ const [lessonMistakes,setLessonMistakes]=useState(0);
+ const lessonMicRef=useRef({active:false,armed:true,lastAt:0,target:60});
  const [toast,setToast]=useState('');
  const audioRef=useRef(null), timerRef=useRef(null), micRef=useRef(null), rafRef=useRef(null), playbackTimerRef=useRef(null), noteRefs=useRef([]), noteStripRef=useRef(null);
  const t=TXT[lang], name=n=>typeof n==='string'?n:n[lang];
@@ -235,9 +239,15 @@ function App(){
          const midi=Math.round(69+12*Math.log2(hz/440));
          const cents=Math.round(1200*Math.log2(hz/freqFor(midi)));
          setDetected({hz,midi,cents,name:midiName(midi)});
+         const lm=lessonMicRef.current;
+         if(lm.active&&lm.armed&&performance.now()-lm.lastAt>220){
+           lm.armed=false;lm.lastAt=performance.now();
+           if(midi===lm.target){setLessonFeedback('correct');setLessonStep(v=>v+1);setToast('Верно! Отлично сыграно.');}
+           else {setLessonMistakes(v=>v+1);setLessonFeedback('wrong:'+midiName(midi));}
+         }
         }
        }
-      }
+      } else if(rms<.006){lessonMicRef.current.armed=true;}
       rafRef.current=requestAnimationFrame(detect);
     };
     detect();
@@ -250,10 +260,13 @@ function App(){
           ? (lang==='ru'?'Микрофон занят другим приложением.':'The microphone is being used by another app.')
           : t.noMic;
     setMicError(message);
+    setLessonMic(false);lessonMicRef.current.active=false;
     setTunerOn(false);
    }
  }
- function stopMic(){if(rafRef.current)cancelAnimationFrame(rafRef.current);if(micRef.current){micRef.current.stream.getTracks().forEach(x=>x.stop());micRef.current=null;}setTunerOn(false)}
+ async function startLessonListening(){setLessonFeedback('');setLessonMistakes(0);lessonMicRef.current.armed=true;lessonMicRef.current.lastAt=0;setLessonMic(true);await startMic();}
+ function stopLessonListening(){setLessonMic(false);lessonMicRef.current.active=false;stopMic();}
+ function stopMic(){setLessonMic(false);lessonMicRef.current.active=false;if(rafRef.current)cancelAnimationFrame(rafRef.current);if(micRef.current){micRef.current.stream.getTracks().forEach(x=>x.stop());micRef.current=null;}setTunerOn(false)}
  function stopSongPlayback(reset=false){clearInterval(playbackTimerRef.current);playbackTimerRef.current=null;setSongPlaying(false);if(reset)setSongIndex(0)}
  function startSongPlayback(from=songIndex){
    if(!selectedSong?.playable)return;
@@ -269,14 +282,15 @@ function App(){
    },60000/songTempo);
  }
  function toggleFavorite(id){setFavorites(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])}
- const categories=['Все',...new Set(LIBRARY.map(x=>x.category))];
- const visibleLibrary=LIBRARY.filter(song=>{
+ const categories=['Все',...new Set(SONGS.map(x=>x.category||'Классика'))];
+ const visibleLibrary=SONGS.filter(song=>{
    const title=typeof song.title==='string'?song.title:(song.title[lang]||song.title.en);
    return (songCategory==='Все'||song.category===songCategory)&&(!favoritesOnly||favorites.includes(song.id))&&(!songSearch||title.toLowerCase().includes(songSearch.toLowerCase()));
  });
  function finishLesson(){setCompleted(v=>v.includes(lessonIndex)?v:[...v,lessonIndex]);setToast(t.done);setTab('learn')}
  const currentLesson=LESSONS[lessonIndex];
  const targetNote=currentLesson?.task[lessonStep]||60;
+ useEffect(()=>{lessonMicRef.current.active=lessonMic&&lessonStep<currentLesson.task.length;lessonMicRef.current.target=targetNote;},[lessonMic,lessonStep,lessonIndex,targetNote]);
  const nav=[['home',Home,t.home],['learn',GraduationCap,t.learn],['songs',Music2,t.songs],['practice',Target,t.practice],['settings',Settings,t.settings]];
  return <div className="app-shell">
   <header className="topbar"><div className="brand"><div className="brand-icon">♫</div><div><b>KaliMate</b><small>PLAY • LEARN • GROW</small></div></div><button className="lang-btn" onClick={()=>setLang(lang==='ru'?'en':'ru')}><Languages size={17}/>{lang==='ru'?'RU':'EN'}</button></header>
@@ -293,10 +307,10 @@ function App(){
    {tab==='learn'&&<section className="screen"><div className="page-title"><span className="eyebrow">LEVEL UP</span><h1>{t.learn}</h1><p>{t.lessons}</p></div><div className="progress-card"><div className="progress-top"><b>{t.progress}</b><strong>{completed.length}/{LESSONS.length}</strong></div><div className="progress-track"><i style={{width:`${completed.length/LESSONS.length*100}%`}}/></div></div>
     {LESSONS.map((l,i)=><button className="lesson-card" key={i} onClick={()=>{setLessonIndex(i);setLessonStep(0);setTab('lesson')}}><div className="lesson-number">{completed.includes(i)?<CheckCircle2/>:String(i+1).padStart(2,'0')}</div><div className="lesson-copy"><b>{name(l.title)}</b><p>{name(l.desc)}</p><span>{completed.includes(i)?t.lessonDone:`${l.task.length} ${t.notes.toLowerCase()}`}</span></div><ChevronRight/></button>)}
    </section>}
-   {tab==='lesson'&&<section className="screen"><button className="back-link" onClick={()=>setTab('learn')}><ChevronLeft size={17}/>{t.back}</button><div className="page-title"><span className="eyebrow">LESSON {lessonIndex+1}</span><h1>{name(currentLesson.title)}</h1></div><div className="lesson-body"><div className="lesson-art"><BookOpen size={42}/><span>✦</span></div><p>{name(currentLesson.body)}</p></div><h3>{t.tryIt}</h3><div className="target-note"><span>{t.check}</span><strong>{midiName(targetNote)}</strong><small>{currentLesson.task[lessonStep]===undefined?'':`${lessonStep+1} / ${currentLesson.task.length}`}</small></div><Kalimba keys={KEYS} highlight={targetNote} onPlay={k=>{playKey(k);if(k.midi===targetNote){setToast(t.correct);setLessonStep(s=>s+1)}}}/><p className="muted small center">{lessonStep>=currentLesson.task.length?t.done:t.tap}</p>{lessonStep>=currentLesson.task.length?<button className="primary-btn" onClick={finishLesson}><Trophy size={18}/>{t.done}</button>:<button className="secondary-btn" onClick={()=>setLessonStep(0)}><RotateCcw size={16}/>{t.reset}</button>}</section>}
+   {tab==='lesson'&&<section className="screen"><button className="back-link" onClick={()=>setTab('learn')}><ChevronLeft size={17}/>{t.back}</button><div className="page-title"><span className="eyebrow">LESSON {lessonIndex+1}</span><h1>{name(currentLesson.title)}</h1></div><div className="lesson-body"><div className="lesson-art"><BookOpen size={42}/><span>✦</span></div><p>{name(currentLesson.body)}</p></div><h3>{lang==='ru'?'Твоя задача':'Your task'}</h3><div className="target-note"><span>{lang==='ru'?'Сыграй эту ноту на настоящей калимбе':'Play this note on your real kalimba'}</span><strong>{midiName(targetNote)}</strong><small>{lessonStep+1} / {currentLesson.task.length} · {lang==='ru'?'Ошибок':'Mistakes'}: {lessonMistakes}</small></div><div className="lesson-feedback">{lessonFeedback==='correct'?<><CheckCircle2 size={18}/> {lang==='ru'?'Правильно! Следующая нота.':'Correct! Next note.'}</>:lessonFeedback.startsWith('wrong:')?<><X size={18}/> {lang==='ru'?`Услышал ${lessonFeedback.slice(6)}, а нужна ${midiName(targetNote)}. Попробуй ещё раз.`:`Heard ${lessonFeedback.slice(6)}, expected ${midiName(targetNote)}. Try again.`}</>:lessonMic?(lang==='ru'?'Слушаю калимбу… сыграй подсвеченную ноту.':'Listening… play the highlighted note.'): (lang==='ru'?'Можно тренироваться на виртуальных язычках или включить микрофон для проверки настоящего инструмента.':'Practice with the virtual tines or enable the microphone to check your real instrument.')}</div><Kalimba keys={KEYS} highlight={targetNote} onPlay={k=>{if(lessonMic)return;playKey(k);if(k.midi===targetNote){setLessonFeedback('correct');setLessonStep(s=>s+1)}else{setLessonMistakes(v=>v+1);setLessonFeedback('wrong:'+midiName(k.midi));}}}/><button className={lessonMic?'stop-btn':'primary-btn'} onClick={lessonMic?stopLessonListening:startLessonListening}>{lessonMic?<><MicOff size={18}/>{lang==='ru'?'Остановить прослушивание':'Stop listening'}</>:<><Mic size={18}/>{lang==='ru'?'Играть на настоящей калимбе · включить микрофон':'Use real kalimba · enable microphone'}</>}</button>{micError&&<p className="error">{micError}</p>}<p className="muted small center">{lang==='ru'?'Микрофон должен быть разрешён. Лучше играть по одной ноте в тихом помещении.':'Allow microphone access. Play one note at a time in a quiet room.'}</p>{lessonStep>=currentLesson.task.length?<button className="primary-btn" onClick={()=>{stopLessonListening();finishLesson()}}><Trophy size={18}/>{t.done}</button>:<button className="secondary-btn" onClick={()=>{setLessonStep(0);setLessonMistakes(0);setLessonFeedback('');}}><RotateCcw size={16}/>{t.reset}</button>}</section>}
    {tab==='songs'&&<section className="screen">
-    <div className="page-title"><span className="eyebrow">KALIMATE MUSIC LIBRARY</span><h1>{t.songsTitle}</h1><p>{lang==='ru'?'Большая подборка реальных мелодий. Играбельные табы отмечены отдельно.':'A growing collection of real melodies. In-app tabs are marked.'}</p></div>
-    <div className="library-highlight"><div className="library-highlight-icon"><Music2 size={22}/></div><div><b>{LIBRARY.length}+ {lang==='ru'?'композиций в каталоге':'songs in the catalog'}</b><span>{SONGS.length} {lang==='ru'?'можно играть прямо сейчас':'playable in the app'} · {lang==='ru'?'остальные открывают источник табулатуры':'others open their tab source'}</span></div><Sparkles size={18}/></div>
+    <div className="page-title"><span className="eyebrow">KALIMATE MUSIC LIBRARY</span><h1>{t.songsTitle}</h1><p>{lang==='ru'?'Выбирай мелодию и учись играть по нотам прямо здесь.':'Choose a song and learn it note by note right here.'}</p></div>
+    <div className="library-highlight"><div className="library-highlight-icon"><Music2 size={22}/></div><div><b>{SONGS.length} {lang==='ru'?'мелодий с нотами внутри приложения':'songs with in-app notes'}</b><span>{lang==='ru'?'Все мелодии открываются и проигрываются внутри KaliMate':'Every song opens and plays inside KaliMate'}</span></div><Sparkles size={18}/></div>
     <div className="library-search"><Search size={18}/><input value={songSearch} onChange={e=>setSongSearch(e.target.value)} placeholder={lang==='ru'?'Найти песню или исполнителя…':'Search song or artist…'}/><button onClick={()=>setSongSearch('')} aria-label="Clear search"><X size={16}/></button></div>
     <div className="library-toolbar"><span>{visibleLibrary.length} {lang==='ru'?'найдено':'found'}</span><button className={favoritesOnly?'filter-chip active':'filter-chip'} onClick={()=>setFavoritesOnly(v=>!v)}><Heart size={14} fill={favoritesOnly?'currentColor':'none'}/>{lang==='ru'?'Избранное':'Favorites'}</button></div>
     <div className="category-scroll">{categories.map(cat=><button key={cat} className={songCategory===cat?'category-chip active':'category-chip'} onClick={()=>setSongCategory(cat)}>{cat}</button>)}</div>
@@ -320,7 +334,7 @@ function App(){
      <div className="player-options"><label><span>{lang==='ru'?'Темп':'Tempo'} · {songTempo} BPM</span><input type="range" min="45" max="160" value={songTempo} onChange={e=>{const v=Number(e.target.value);setSongTempo(v);if(songPlaying)startSongPlayback(songIndex)}}/></label><button className={autoScroll?'toggle on':'toggle'} onClick={()=>setAutoScroll(v=>!v)}>{lang==='ru'?'Автопрокрутка':'Auto-scroll'}: {autoScroll?'ON':'OFF'}</button></div>
      <div className="player-controls"><button className="secondary-btn" onClick={()=>{stopSongPlayback();setSongIndex(0)}}><SkipBack size={17}/>{lang==='ru'?'Сначала':'Restart'}</button><button className="secondary-btn" onClick={()=>{if(songPlaying)stopSongPlayback();else startSongPlayback(songIndex)}}>{songPlaying?<><Pause size={17}/>{lang==='ru'?'Пауза':'Pause'}</>:<><Play size={17}/>{lang==='ru'?'Продолжить':'Resume'}</>}</button><button className="primary-btn compact" onClick={()=>{stopSongPlayback();setSongIndex(i=>Math.min(selectedSong.notes.length-1,i+1));playMidi(selectedSong.notes[Math.min(selectedSong.notes.length-1,songIndex+1)])}}><SkipForward size={17}/></button></div>
     </div>}
-    <div className="library-note">{lang==='ru'?'Важно: каталог показывает, где найти оригинальные табулатуры. Внешние табы не копируются в приложение без проверки строя и разрешения автора.':'Note: the catalog links to original tabs. External tabs are not copied into the app without checking tuning and permissions.'}</div>
+    <div className="library-note">{lang==='ru'?'В библиотеке отображаются только мелодии с нотами внутри приложения. Новые композиции добавляются после проверки диапазона калимбы.':'Only songs with in-app notes appear here. New pieces are added after checking the kalimba range.'}</div>
    </section>}
    {tab==='practice'&&<section className="screen"><div className="page-title"><span className="eyebrow">DAILY SESSION</span><h1>{t.practiceTitle}</h1><p>{t.subtitle}</p></div><div className="practice-card"><div className="practice-icon"><Timer size={30}/></div><span className="eyebrow">METRONOME</span><h2>{bpm} <small>BPM</small></h2><input aria-label="BPM" type="range" min="40" max="180" value={bpm} onChange={e=>setBpm(Number(e.target.value))}/><div className="range-labels"><span>40</span><b>{t.bpm}</b><span>180</span></div><button className={metronome?'stop-btn':'primary-btn'} onClick={startMetronome}>{metronome?<><Pause size={18}/>{t.stop}</>:<><Play size={18}/>{t.startTimer}</>}</button></div><div className="tip-card"><Sparkles/><div><b>{lang==='ru'?'Совет дня':'Tip of the day'}</b><p>{lang==='ru'?'Начни медленно. Лучше сыграть пять нот чисто, чем двадцать — торопясь.':'Start slowly. Five clean notes are better than twenty rushed ones.'}</p></div></div><h2>{t.instrument}</h2><Kalimba keys={KEYS} onPlay={playKey}/></section>}
    {tab==='settings'&&<section className="screen"><div className="page-title"><span className="eyebrow">MAKE IT YOURS</span><h1>{t.settings}</h1></div><div className="settings-card"><div className="setting-row"><div className="setting-icon"><Languages/></div><div><b>{t.language}</b><p>{t.ru} / {t.en}</p></div><select value={lang} onChange={e=>setLang(e.target.value)}><option value="ru">RU</option><option value="en">EN</option></select></div><div className="setting-row"><div className="setting-icon"><Mic/></div><div><b>{t.tuner}</b><p>{t.tunerDesc}</p></div><button className={tunerOn?'toggle on':'toggle'} onClick={tunerOn?stopMic:startMic}>{tunerOn?'ON':'OFF'}</button></div></div><div className="tuner-card"><div className="tuner-title"><div><span className="eyebrow">LIVE TUNER</span><h2>{t.tuner}</h2></div><div className="mic-badge"><Mic size={18}/></div></div><div className="tuner-display"><strong>{detected?detected.name:'—'}</strong><span>{detected?`${Math.round(detected.hz)} Hz`:t.waiting}</span><div className="tune-meter"><div className="meter-center"></div><i style={{left:`${Math.max(3,Math.min(97,50+(detected?.cents||0)*.8))}%`}}/></div><div className="meter-labels"><span>♭</span><span>IN TUNE</span><span>♯</span></div><p>{detected?(Math.abs(detected.cents)<=8?t.inTune:detected.cents<0?t.tooLow:t.tooHigh):t.listening}</p>{detected&&<small>{detected.cents>0?'+':''}{detected.cents} cents · {midiName(detected.midi)}</small>}</div><button className={tunerOn?'stop-btn':'primary-btn'} onClick={tunerOn?stopMic:startMic}>{tunerOn?<><MicOff/>{t.micStop}</>:<><Mic/>{t.micStart}</>}</button>{micError&&<p className="error">{micError}</p>}</div><div className="about-card"><div className="brand-icon">♫</div><div><b>{t.about} · v1.0.0</b><p>{t.offline}</p><small>{t.save}</small></div></div></section>}

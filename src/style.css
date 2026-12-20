@@ -44,3 +44,10 @@
 .player-controls .secondary-btn,.player-controls .primary-btn{min-width:0;padding:11px 8px;font-size:10px}
 .library-note{margin:14px 2px 4px;color:#8f8aa9;font-size:9px;line-height:1.6}
 @media(max-width:390px){.library-highlight{padding:12px}.library-highlight b{font-size:12px}.player-options{align-items:flex-start;flex-direction:column}.player-options label{width:100%}.player-options .toggle{align-self:flex-end}}
+
+/* KaliMate 3.0 — real-instrument lesson feedback */
+.lesson-feedback{display:flex;align-items:center;gap:8px;min-height:44px;padding:11px 13px;margin:10px 0;border-radius:13px;background:#282541;color:#c9c3e1;font-size:11px;line-height:1.5}
+.lesson-feedback:has(svg[data-lucide="check-circle-2"]){background:#174d43;color:#a8f3d7}
+.lesson-feedback:has(svg[data-lucide="x"]){background:#542d48;color:#ffc1d0}
+.lesson-feedback svg{flex-shrink:0}
+.lesson-feedback+ .kalimba-wrap{margin-top:12px}
