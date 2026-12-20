@@ -1,0 +1,6 @@
+{
+  "appId": "app.kalimate.mobile",
+  "appName": "KaliMate",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
